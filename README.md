@@ -29,6 +29,9 @@ An OSC 8 link, whose text says something else than where it points, shows
 the difference, with the address on one line: a tooltip holds three, keys
 included.
 
+Off a link it takes down only its own tooltip, so another plugin's on the
+same hover (kumiko.ranma's on a card id) stays.
+
 Needs the mouse on (the `mouse` setting, "click" or "hover"). ranma's
 plugin API: https://github.com/masshirodev/ranma/blob/main/doc/CONFIG.md ("Tooltips").
 ```

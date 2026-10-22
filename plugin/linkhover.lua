@@ -8,6 +8,9 @@
 -- the difference, with the address on one line: a tooltip holds three, keys
 -- included.
 --
+-- Off a link it takes down only its own tooltip, so another plugin's on the
+-- same hover (kumiko.ranma's on a card id) stays.
+--
 -- Needs the mouse on (the `mouse` setting, "click" or "hover"). ranma's
 -- plugin API: https://github.com/masshirodev/ranma/blob/main/doc/CONFIG.md ("Tooltips").
 
@@ -17,6 +20,11 @@ ranma.option("linkhover.enabled", {
 })
 
 local WIDTH = 72
+
+-- Whether the tooltip up is this plugin's: off a link it takes down only its
+-- own, so another plugin's on the same hover (kumiko.ranma's on a card id)
+-- is left standing.
+local tipped = false
 
 local function host_of(url)
   return url:match("^%a[%w+.-]*://([^/?#]+)") or url:match("^mailto:(.+)$")
@@ -54,7 +62,10 @@ ranma.on("hover", function(e)
   if not ranma.get("linkhover.enabled") then return end
   local p = ranma.pane(e.pane)
   local l = p and p:link_at(e.line, e.col)
-  if not l then return ranma.tooltip(nil) end
+  if not l then
+    if tipped then tipped = false ranma.tooltip(nil) end
+    return
+  end
   -- The text the link is drawn as, when it is not the address itself. From
   -- ranma, not a slice of the row: columns count cells, not bytes.
   local shown = l.text or ""
@@ -65,6 +76,7 @@ ranma.on("hover", function(e)
   if differs then
     table.insert(lines, 1, { { "shown as ", "dim" }, { shown } })
   end
+  tipped = true
   ranma.tooltip({ pane = e.pane, line = l.line, col = l.col, span = l.span }, {
     title = host_of(l.url),
     lines = lines,
