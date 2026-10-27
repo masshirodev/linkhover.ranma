@@ -29,6 +29,13 @@ An OSC 8 link, whose text says something else than where it points, shows
 the difference, with the address on one line: a tooltip holds three, keys
 included.
 
+Under WSL, with openpath.ranma loaded, a Windows path gets one too: the
+Linux path it names (`C:\Users\me\a.rs:12` is `/mnt/c/Users/me/a.rs`,
+line 12), and ctrl+click to open it, ctrl+right-click for the list
+(open with Windows, show in Explorer, copy either path). Only a path that
+exists is shown, the same ones openpath's click takes, since both ask
+openpath's finder. `linkhover.windows_paths` turns it off.
+
 Off a link it takes down only its own tooltip, so another plugin's on the
 same hover (kumiko.ranma's on a card id) stays.
 
@@ -43,6 +50,7 @@ In ranma's settings panel under `linkhover`, or with hako's `opts` (`{ "masshiro
 | Option | Default | |
 | --- | --- | --- |
 | `linkhover.enabled` | `true` | A tooltip with where a link goes when the pointer rests on it. |
+| `linkhover.windows_paths` | `true` | Under WSL, with openpath.ranma loaded, a tooltip with the Linux path a Windows path names. |
 
 ## License
 

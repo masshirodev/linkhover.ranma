@@ -8,6 +8,13 @@
 -- the difference, with the address on one line: a tooltip holds three, keys
 -- included.
 --
+-- Under WSL, with openpath.ranma loaded, a Windows path gets one too: the
+-- Linux path it names (`C:\Users\me\a.rs:12` is `/mnt/c/Users/me/a.rs`,
+-- line 12), and ctrl+click to open it, ctrl+right-click for the list
+-- (open with Windows, show in Explorer, copy either path). Only a path that
+-- exists is shown, the same ones openpath's click takes, since both ask
+-- openpath's finder. `linkhover.windows_paths` turns it off.
+--
 -- Off a link it takes down only its own tooltip, so another plugin's on the
 -- same hover (kumiko.ranma's on a card id) stays.
 --
@@ -17,6 +24,10 @@
 ranma.option("linkhover.enabled", {
   type = "bool", default = true,
   name = "Link tooltips", desc = "A tooltip with where a link goes when the pointer rests on it.",
+})
+ranma.option("linkhover.windows_paths", {
+  type = "bool", default = true,
+  name = "Windows path tooltips", desc = "Under WSL, with openpath loaded, a tooltip with the Linux path a Windows path names.",
 })
 
 local WIDTH = 72
@@ -58,11 +69,43 @@ local function keys()
   return { { "leader o", "label, copy or open" } }
 end
 
+-- openpath's Windows path finder, when openpath is loaded and takes them:
+-- the tooltip offers its clicks, so without it there is nothing to offer.
+-- Asked on the first hover, not at load: openpath may load after this one.
+local winpath
+local function windows()
+  if winpath == nil then
+    local ok, m = pcall(require, "openpath.winpath")
+    winpath = ok and type(m) == "table" and m.wsl and m.wsl() and m or false
+  end
+  if not winpath or not ranma.get("linkhover.windows_paths") then return nil end
+  local ok, on = pcall(ranma.get, "openpath.windows_paths")
+  return ok and on and winpath or nil
+end
+
+local function windows_tip(e, p)
+  local W = windows()
+  if not W then return false end
+  local text = p:lines(e.line, e.line)[1]
+  local w = text and W.at(text, e.col)
+  if not w then return false end
+  local lines = wrap(w.path, WIDTH, 2)
+  if w.line then lines[#lines] = lines[#lines] .. "  line " .. w.line end
+  tipped = true
+  ranma.tooltip({ pane = e.pane, line = e.line, col = w.col, span = w.span }, {
+    title = w.kind == "dir" and "Windows folder" or "Windows path",
+    lines = lines,
+    keys = { { "ctrl+click", "open" }, { "ctrl+right-click", "options" } },
+  })
+  return true
+end
+
 ranma.on("hover", function(e)
   if not ranma.get("linkhover.enabled") then return end
   local p = ranma.pane(e.pane)
   local l = p and p:link_at(e.line, e.col)
   if not l then
+    if p and windows_tip(e, p) then return end
     if tipped then tipped = false ranma.tooltip(nil) end
     return
   end
