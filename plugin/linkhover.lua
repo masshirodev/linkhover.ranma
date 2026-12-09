@@ -1,7 +1,7 @@
 -- linkhover: rest the pointer on a link and see where it goes.
 --
 -- A tooltip under the link: its host, then the whole address (wrapped, up to
--- two lines), and the keys that act on it (leader o labels every link on the
+-- three rows, by ranma where it wraps tooltips), and the keys that act on it (leader o labels every link on the
 -- screen: its label copies it, in capitals opens it; with openpath.ranma
 -- loaded, ctrl+click opens the link and ctrl+right-click lists what to copy).
 -- An OSC 8 link, whose text says something else than where it points, shows
@@ -32,6 +32,12 @@ ranma.option("linkhover.windows_paths", {
 
 local WIDTH = 72
 
+-- A ranma that wraps a tooltip's long line itself (52 cells, 48 of text)
+-- takes the address whole, cut only to a few of its rows so a tracking link
+-- does not fill the pane; an older one gets it wrapped here, as before.
+local ROW = 48
+local ranma_wraps = ranma.has and ranma.has("tooltip.wrap")
+
 -- Whether the tooltip up is this plugin's: off a link it takes down only its
 -- own, so another plugin's on the same hover (kumiko.ranma's on a card id)
 -- is left standing.
@@ -58,6 +64,13 @@ local function wrap(s, width, max)
     i = last + 1
   end
   return out
+end
+
+-- The address in at most `rows` of the tooltip's rows: one line, which
+-- ranma wraps, or lines wrapped here on a ranma that does not.
+local function address(s, rows)
+  if not ranma_wraps then return wrap(s, WIDTH, rows) end
+  return wrap(s, ROW * rows, 1)
 end
 
 -- Ctrl+click on a link is openpath's, so it is offered only when openpath is
@@ -89,7 +102,7 @@ local function windows_tip(e, p)
   local text = p:lines(e.line, e.line)[1]
   local w = text and W.at(text, e.col)
   if not w then return false end
-  local lines = wrap(w.path, WIDTH, 2)
+  local lines = address(w.path, 2)
   if w.line then lines[#lines] = lines[#lines] .. "  line " .. w.line end
   tipped = true
   ranma.tooltip({ pane = e.pane, line = e.line, col = w.col, span = w.span }, {
@@ -114,8 +127,10 @@ ranma.on("hover", function(e)
   local shown = l.text or ""
   local differs = shown ~= "" and shown ~= l.url:sub(1, #shown)
   -- ranma takes three lines at most, the keys' line among them: two are
-  -- left, and a "shown as" line takes one of the address's.
-  local lines = wrap(l.url, WIDTH, differs and 1 or 2)
+  -- left, and a "shown as" line takes one of the address's. Where ranma
+  -- wraps, the address is one line of up to three rows (two beside "shown
+  -- as").
+  local lines = ranma_wraps and address(l.url, differs and 2 or 3) or wrap(l.url, WIDTH, differs and 1 or 2)
   if differs then
     table.insert(lines, 1, { { "shown as ", "dim" }, { shown } })
   end
